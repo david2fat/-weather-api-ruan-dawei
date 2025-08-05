@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天氣查詢系統</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌤️</text></svg>">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https:;">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .search-box {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 50px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+        }
+
+        .cities-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .city-card {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .city-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .city-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .city-card:hover::before {
+            left: 100%;
+        }
+
+        .city-name {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .city-temp {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .weather-result {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            display: none;
+        }
+
+        .weather-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .city-info h2 {
+            color: #333;
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .city-info p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .weather-main {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .temperature {
+            font-size: 3em;
+            font-weight: 300;
+            color: #333;
+            margin-right: 20px;
+        }
+
+        .weather-icon {
+            width: 80px;
+            height: 80px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            color: white;
+        }
+
+        .weather-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .detail-item {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .detail-label {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .detail-value {
+            color: #333;
+            font-size: 1.2em;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .recent-cities {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            color: #333;
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .city-list {
+            list-style: none;
+        }
+
+        .city-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .city-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .city-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .city-icon {
+            width: 30px;
+            height: 30px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .city-details h3 {
+            color: #333;
+            font-size: 1.1em;
+            margin-bottom: 2px;
+        }
+
+        .city-details p {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .city-weather {
+            text-align: right;
+        }
+
+        .temperature {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .weather-desc {
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .cities-grid {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+                gap: 10px;
+            }
+            
+            .city-card {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>天氣查詢</h1>
+            <p>搜尋您想要查看天氣資訊的城市</p>
+        </div>
+
+        <div class="search-box">
+            <input type="text" class="search-input" placeholder="搜尋城市名稱..." id="searchInput">
+            <span class="search-icon">🔍</span>
+        </div>
+
+        <div class="popular-cities">
+            <h2 class="section-title">熱門城市</h2>
+            <div class="cities-grid">
+                <div class="city-card" data-city="台北">
+                    <div class="city-name">台北</div>
+                    <div class="city-temp">載入中...</div>
+                </div>
+                <div class="city-card" data-city="高雄">
+                    <div class="city-name">高雄</div>
+                    <div class="city-temp">載入中...</div>
+                </div>
+                <div class="city-card" data-city="台中">
+                    <div class="city-name">台中</div>
+                    <div class="city-temp">載入中...</div>
+                </div>
+                <div class="city-card" data-city="台南">
+                    <div class="city-name">台南</div>
+                    <div class="city-temp">載入中...</div>
+                </div>
+                <div class="city-card" data-city="桃園">
+                    <div class="city-name">桃園</div>
+                    <div class="city-temp">載入中...</div>
+                </div>
+                <div class="city-card" data-city="新竹">
+                    <div class="city-name">新竹</div>
+                    <div class="city-temp">載入中...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="recent-cities">
+            <h2 class="section-title">最近查看</h2>
+            <ul class="city-list" id="recentCities">
+                <!-- 動態載入最近查看的城市 -->
+            </ul>
+        </div>
+
+        <div class="weather-result" id="weatherResult">
+            <div class="weather-header">
+                <div class="city-info">
+                    <h2 id="resultCityName">台北</h2>
+                    <p id="resultCityCountry">台灣</p>
+                </div>
+            </div>
+            
+            <div class="weather-main">
+                <div class="temperature" id="resultTemperature">25°C</div>
+                <div class="weather-icon" id="resultWeatherIcon">☀️</div>
+            </div>
+            
+            <div class="weather-details">
+                <div class="detail-item">
+                    <div class="detail-label">體感溫度</div>
+                    <div class="detail-value" id="resultFeelsLike">25°C</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">濕度</div>
+                    <div class="detail-value" id="resultHumidity">65%</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">風速</div>
+                    <div class="detail-value" id="resultWindSpeed">12 km/h</div>
+                </div>
+                <div class="detail-item">
+                    <div class="detail-label">能見度</div>
+                    <div class="detail-value" id="resultVisibility">10 km</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading" style="display: none;">
+            <p>載入天氣資訊中...</p>
+        </div>
+
+        <div class="error" id="error">
+            <p id="errorMessage">載入失敗</p>
+        </div>
+    </div>
+
+    <script>
+        // API基礎URL
+        const API_BASE_URL = '/api/weather';
+        
+        // 最近查看的城市
+        let recentCities = JSON.parse(localStorage.getItem('recentCities') || '[]');
+        
+        // 初始化頁面
+        document.addEventListener('DOMContentLoaded', function() {
+            loadRecentCities();
+            updatePopularCities();
+            setupEventListeners();
+        });
+
+        // 設定事件監聽器
+        function setupEventListeners() {
+            // 為熱門城市卡片添加點擊事件
+            const cityCards = document.querySelectorAll('.city-card');
+            cityCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const cityName = this.getAttribute('data-city');
+                    if (cityName) {
+                        getWeather(cityName);
+                    }
+                });
+            });
+        }
+
+        // 搜尋功能
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const cityItems = document.querySelectorAll('.city-item');
+            
+            cityItems.forEach(item => {
+                const cityName = item.querySelector('h3').textContent.toLowerCase();
+                if (cityName.includes(searchTerm)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+
+        // 取得天氣資訊
+        async function getWeather(cityName) {
+            showLoading();
+            hideError();
+            hideWeatherResult();
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/${encodeURIComponent(cityName)}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    displayWeather(data.data);
+                    addToRecentCities(cityName, data.data);
+                } else {
+                    showError(data.error || '取得天氣資訊失敗');
+                }
+            } catch (error) {
+                console.error('API錯誤:', error);
+                showError('網路連線錯誤，請稍後再試');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // 顯示天氣結果
+        function displayWeather(weatherData) {
+            const result = document.getElementById('weatherResult');
+            
+            // 更新城市資訊
+            document.getElementById('resultCityName').textContent = weatherData.city.name;
+            document.getElementById('resultCityCountry').textContent = weatherData.city.country;
+            
+            // 更新溫度
+            document.getElementById('resultTemperature').textContent = `${weatherData.temperature.current}°C`;
+            document.getElementById('resultFeelsLike').textContent = `${weatherData.temperature.feels_like}°C`;
+            
+            // 更新其他資訊
+            document.getElementById('resultHumidity').textContent = `${weatherData.humidity}%`;
+            document.getElementById('resultWindSpeed').textContent = `${weatherData.wind.speed} km/h`;
+            document.getElementById('resultVisibility').textContent = `${weatherData.visibility} km`;
+            
+            // 更新天氣圖示
+            const weatherIcon = getWeatherIcon(weatherData.weather.main);
+            document.getElementById('resultWeatherIcon').textContent = weatherIcon;
+            
+            result.style.display = 'block';
+        }
+
+        // 取得天氣圖示
+        function getWeatherIcon(weatherMain) {
+            const iconMap = {
+                'Clear': '☀️',
+                'Clouds': '☁️',
+                'Rain': '🌧️',
+                'Drizzle': '🌦️',
+                'Thunderstorm': '⛈️',
+                'Snow': '❄️',
+                'Mist': '🌫️',
+                'Fog': '🌫️',
+                'Haze': '🌫️'
+            };
+            return iconMap[weatherMain] || '🌤️';
+        }
+
+        // 顯示載入中
+        function showLoading() {
+            document.getElementById('loading').style.display = 'block';
+        }
+
+        // 隱藏載入中
+        function hideLoading() {
+            document.getElementById('loading').style.display = 'none';
+        }
+
+        // 顯示錯誤
+        function showError(message) {
+            const error = document.getElementById('error');
+            document.getElementById('errorMessage').textContent = message;
+            error.style.display = 'block';
+        }
+
+        // 隱藏錯誤
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+
+        // 隱藏天氣結果
+        function hideWeatherResult() {
+            document.getElementById('weatherResult').style.display = 'none';
+        }
+
+        // 新增到最近查看
+        function addToRecentCities(cityName, weatherData) {
+            const cityInfo = {
+                name: cityName,
+                temperature: weatherData.temperature.current,
+                weather: weatherData.weather.description,
+                timestamp: new Date().toISOString()
+            };
+
+            // 移除重複的城市
+            recentCities = recentCities.filter(city => city.name !== cityName);
+            
+            // 新增到開頭
+            recentCities.unshift(cityInfo);
+            
+            // 限制數量
+            if (recentCities.length > 5) {
+                recentCities = recentCities.slice(0, 5);
+            }
+            
+            // 儲存到本地
+            localStorage.setItem('recentCities', JSON.stringify(recentCities));
+            
+            // 更新顯示
+            loadRecentCities();
+        }
+
+        // 載入最近查看的城市
+        function loadRecentCities() {
+            const container = document.getElementById('recentCities');
+            container.innerHTML = '';
+            
+            recentCities.forEach(city => {
+                const li = document.createElement('li');
+                li.className = 'city-item';
+                li.onclick = () => getWeather(city.name);
+                
+                li.innerHTML = `
+                    <div class="city-info">
+                        <div class="city-icon">${city.name.charAt(0)}</div>
+                        <div class="city-details">
+                            <h3>${city.name}</h3>
+                            <p>台灣</p>
+                        </div>
+                    </div>
+                    <div class="city-weather">
+                        <div class="temperature">${city.temperature}°C</div>
+                        <div class="weather-desc">${city.weather}</div>
+                    </div>
+                `;
+                
+                container.appendChild(li);
+            });
+        }
+
+        // 更新熱門城市
+        async function updatePopularCities() {
+            try {
+                const response = await fetch(API_BASE_URL);
+                const data = await response.json();
+                
+                if (data.success) {
+                    // 這裡可以根據API回傳的支援城市來更新顯示
+                    console.log('支援的城市:', data.data);
+                }
+            } catch (error) {
+                console.error('無法載入支援的城市列表:', error);
+            }
+        }
+    </script>
+</body>
+</html> 
